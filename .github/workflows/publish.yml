@@ -104,7 +104,7 @@ jobs:
             *) echo "DIST_TAG=latest" >> "$GITHUB_ENV" ;;
           esac
       - name: Publish the packed tarball
-        run: npm publish "npm-tarball/"*.tgz --provenance --tag "$DIST_TAG"
+        run: npm publish ./npm-tarball/*.tgz --provenance --tag "$DIST_TAG"
         env:
           # Trusted publishing (OIDC): leave unset. Token mode: set the
           # NPM_TOKEN repository secret to a granular automation token.
