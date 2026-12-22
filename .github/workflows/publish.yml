@@ -1,0 +1,111 @@
+name: Publish
+
+# Scaffolding for npm releases from CI. Publishing is INERT until you opt in:
+# the publish job only runs when the repository variable NPM_PUBLISH is "true"
+# AND npm-side auth is configured (trusted publishing or an NPM_TOKEN secret).
+# Every v* tag still runs the full test suite and uploads the packed tarball
+# as an artifact, so releases can be inspected before enabling publishing.
+# See README "Releasing" for the enablement steps.
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: npm ci
+      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npx tsc --noEmit -p gui/tsconfig.json
+      - run: npx tsc --noEmit -p tsconfig.tui.json
+      - run: >-
+          npx esbuild gui/init.ts --bundle --loader:.ts=ts
+          --external:@opencode/plugin --external:@opencode/ui
+          --outfile=dist/gui-check.js
+      - run: >-
+          npx esbuild src/tui.tsx --bundle --loader:.tsx=tsx --format=esm
+          --jsx=automatic --jsx-import-source=@opentui/solid
+          --external:@opencode/plugin/tui --external:solid-js
+          --external:@opentui/core --external:@opentui/solid
+          --outfile=dist/tui-check.js
+      - run: npm test
+
+  pack:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verify tag matches package.json and gui/plugin.toml versions
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          npm_version="$(node -p "require('./package.json').version")"
+          plugin_version="$(node -p "require('fs').readFileSync('gui/plugin.toml','utf8').match(/^version\\s*=\\s*\"([^\"]+)\"/m)?.[1] ?? ''")"
+          if [ -z "$plugin_version" ] || [ "$tag" != "$npm_version" ] || [ "$tag" != "$plugin_version" ]; then
+            echo "::error::Tag v$tag does not match package.json ($npm_version) and gui/plugin.toml ($plugin_version)"
+            exit 1
+          fi
+      - name: Pack tarball
+        run: npm pack
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-tarball
+          path: "*.tgz"
+          if-no-files-found: error
+
+  publish:
+    needs: pack
+    runs-on: ubuntu-latest
+    # Disabled by default. Set the NPM_PUBLISH repository variable to "true"
+    # only after npm-side auth is ready (see README "Releasing").
+    if: vars.NPM_PUBLISH == 'true'
+    permissions:
+      contents: read
+      # npm provenance / trusted publishing (OIDC). Remove when using NPM_TOKEN.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: "https://registry.npmjs.org"
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-tarball
+          path: npm-tarball
+      - run: npm ci
+      # Trusted publishing (OIDC) needs npm >= 11.5.1; harmless with NPM_TOKEN.
+      # With trusted publishing, do NOT set NODE_AUTH_TOKEN below.
+      # With NPM_TOKEN, keep the env and remove `--provenance`'s OIDC reliance
+      # (provenance still works with a token when OIDC is unavailable).
+      - run: npm install -g npm@latest
+      - name: Resolve dist-tag
+        run: |
+          version="$(node -p "require('./package.json').version")"
+          case "$version" in
+            *-*) echo "DIST_TAG=dev" >> "$GITHUB_ENV" ;;
+            *) echo "DIST_TAG=latest" >> "$GITHUB_ENV" ;;
+          esac
+      - name: Publish the packed tarball
+        run: npm publish "npm-tarball/"*.tgz --provenance --tag "$DIST_TAG"
+        env:
+          # Trusted publishing (OIDC): leave unset. Token mode: set the
+          # NPM_TOKEN repository secret to a granular automation token.
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

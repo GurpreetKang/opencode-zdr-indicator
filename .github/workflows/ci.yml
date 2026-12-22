@@ -1,0 +1,34 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+      - run: npm ci
+      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npx tsc --noEmit -p gui/tsconfig.json
+      - run: npx tsc --noEmit -p tsconfig.tui.json
+      - run: >-
+          npx esbuild gui/init.ts --bundle --loader:.ts=ts
+          --external:@opencode/plugin --external:@opencode/ui
+          --outfile=dist/gui-check.js
+      - run: >-
+          npx esbuild src/tui.tsx --bundle --loader:.tsx=tsx --format=esm
+          --jsx=automatic --jsx-import-source=@opentui/solid
+          --external:@opencode/plugin/tui --external:solid-js
+          --external:@opentui/core --external:@opentui/solid
+          --outfile=dist/tui-check.js
+      - run: npm test

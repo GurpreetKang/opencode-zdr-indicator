@@ -1,0 +1,70 @@
+{
+  "name": "opencode-zdr-indicator",
+  "version": "0.0.1-dev.0",
+  "description": "OpenCode plugin that shows ZDR and training status for the active model in Desktop and TUI, with model-picker badges.",
+  "author": "Gurpreet Kang",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GurpreetKang/opencode-zdr-indicator.git"
+  },
+  "homepage": "https://github.com/GurpreetKang/opencode-zdr-indicator#readme",
+  "bugs": {
+    "url": "https://github.com/GurpreetKang/opencode-zdr-indicator/issues"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "zdr",
+    "zero-data-retention",
+    "data-retention",
+    "privacy",
+    "training-data",
+    "data-used-for-training"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./rpc": "./src/rpc.ts",
+    "./tui": "./src/tui.tsx",
+    "./gui-experimental": "./gui/plugin.toml"
+  },
+  "files": [
+    "src",
+    "gui/plugin.toml",
+    "gui/init.ts",
+    "gui/icons"
+  ],
+  "scripts": {
+    "test": "bun run test/server.test.ts && bun run test/openrouter.test.ts && bun run test/gui.test.ts && bun --conditions=browser run test/tui.test.ts"
+  },
+  "peerDependencies": {
+    "@opencode/plugin": ">=2.6.6",
+    "@opentui/core": ">=0.8.0",
+    "@opentui/solid": ">=0.8.0",
+    "solid-js": ">=1.9.0"
+  },
+  "peerDependenciesMeta": {
+    "@opencode/plugin": {
+      "optional": true
+    },
+    "@opentui/core": {
+      "optional": true
+    },
+    "@opentui/solid": {
+      "optional": true
+    },
+    "solid-js": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@opencode/plugin": "^2.6.6",
+    "@opencode/theme": "^2.6.6",
+    "@opentui/core": "^0.9.18",
+    "@opentui/solid": "^0.9.18",
+    "esbuild": "^0.28.2",
+    "solid-js": "^1.9.21",
+    "typescript": "^7.1.2"
+  }
+}
