@@ -1,7 +1,7 @@
 #:schema ../node_modules/@opencode/plugin/gui-experimental/plugin.schema.json
 id = "zdr-indicator"
 name = "ZDR Indicator"
-version = "0.0.1-dev.1"
+version = "0.0.1-dev.2"
 contract = "1.22"
 entry = "init.ts"
 description = "Composer pill showing the session model's ZDR and training status for OpenCode Go, OpenCode Console/Zen, and OpenRouter models (shared row with other plugins' pills), plus ZDR / Non-ZDR badges on every model in the model picker."
